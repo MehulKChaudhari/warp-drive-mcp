@@ -1,30 +1,18 @@
 # warp-drive-mcp
 
-An MCP (Model Context Protocol) server that gives AI coding assistants accurate, real-time access to [WarpDrive](https://github.com/warp-drive-data/warp-drive) documentation.
+MCP server that exposes WarpDrive and EmberData docs as tools. Use it from Cursor, Claude Desktop, or any MCP client so the assistant can look up real docs instead of guessing.
 
-**Stop your AI from hallucinating WarpDrive APIs.** This server fetches live docs from `canary.warp-drive.io` and exposes them as tools that Cursor, Claude, and other MCP clients can call automatically when you're working with WarpDrive.
+Docs are pulled from `canary.warp-drive.io` and cached for 30 minutes. All tools are read-only (no side effects).
 
----
-
-## What it does
-
-Every time you ask your AI assistant about WarpDrive, it can now call one of 5 tools:
-
-| Tool | What it does |
-|------|-------------|
-| `search_warp_drive_docs` | Search the full docs by keyword — the main tool |
-| `get_warp_drive_package` | Get full docs for a specific package (e.g. `@warp-drive/core`) |
-| `get_warp_drive_overview` | Get the package index / high-level overview |
-| `get_warp_drive_guide` | Search guides and cookbook recipes ("how do I...") |
-| `check_warp_drive_deprecations` | Check if an API is deprecated and find the replacement |
-
-Docs are cached in memory for 30 minutes, so responses are fast after the first call.
+**Requirements:** Node.js 18 or later.
 
 ---
 
-## Quick start — use via npx (no install needed)
+## Installation
 
-Add this to your MCP config and you're done:
+Add the server to your MCP config. No global install if you use `npx`.
+
+**Using npx (recommended):**
 
 ```json
 {
@@ -37,142 +25,145 @@ Add this to your MCP config and you're done:
 }
 ```
 
-`npx -y` downloads and runs the latest version automatically. No global install needed.
+**Using a local build:** use the full path to `node` and to `dist/index.js` so the client can find them (e.g. if you use Volta/nvm and launch the app from the Dock):
 
----
-
-## Where to put the config
-
-### Cursor
-File: `~/.cursor/mcp.json` (Mac/Linux) or `%APPDATA%\Cursor\mcp.json` (Windows)
-
-Or: Cursor → Settings → Features → MCP Servers → Add Server
-
-### Claude Desktop
-File: `~/Library/Application Support/Claude/claude_desktop_config.json` (Mac)
-File: `%APPDATA%\Claude\claude_desktop_config.json` (Windows)
-
-### Full config example
 ```json
 {
   "mcpServers": {
     "warp-drive": {
-      "command": "npx",
-      "args": ["-y", "warp-drive-mcp"]
+      "command": "/path/to/node",
+      "args": ["/path/to/warp-drive-mcp/dist/index.js"]
     }
   }
 }
 ```
 
-After saving, **restart your AI client** and look for a green dot next to "warp-drive" in the MCP panel.
+**Config file locations:**
+
+| Client        | Config path |
+|---------------|-------------|
+| Cursor        | `~/.cursor/mcp.json` (Mac/Linux), `%APPDATA%\Cursor\mcp.json` (Windows) |
+| Claude Desktop| `~/Library/Application Support/Claude/claude_desktop_config.json` (Mac), `%APPDATA%\Claude\claude_desktop_config.json` (Windows) |
+
+Restart the client after changing config. A green dot next to the server name means it’s running.
+
+### Troubleshooting
+
+- **`spawn node ENOENT`** — The client can’t find `node` in its PATH (common when the app was launched from the Dock/Spotlight). Use the full path to `node` in `command`, e.g. `/Users/you/.volta/bin/node` or `$(which node)` from a terminal, and put that path in your config.
+- **Red dot / server not starting** — Check the client’s MCP or developer logs for the exact error. Confirm the config key is `mcpServers` (Cursor, Claude Desktop) and the path to `dist/index.js` is absolute when using a local build.
+- **Wrong or old docs** — Docs are cached for 30 minutes. Restart the server (or the client) to force a fresh fetch.
 
 ---
 
-## Getting the most out of it
+## Tools
 
-Add a `.cursor/rules` file in your project root so Cursor always uses the MCP tools when you're working with WarpDrive:
+The server exposes 5 tools. The client (Cursor, Claude, etc.) decides when to call them based on your questions.
+
+### search_warp_drive_docs
+
+Search the docs by keyword. Use this for API names, concepts, or “how do I use X” questions.
+
+| Parameter    | Type   | Default | Description |
+|-------------|--------|---------|-------------|
+| `query`     | string | —       | What to search for (e.g. `RequestManager`, `Store.request`, `JSONAPICache setup`, `React hooks`) |
+| `maxResults`| number | 5       | How many doc sections to return (1–10) |
+
+**When to use:** Before writing WarpDrive code, or when the user asks about a specific API or concept.
+
+---
+
+### get_warp_drive_package
+
+Get the full doc content for one package (e.g. `@warp-drive/core`, `@warp-drive/react`).
+
+| Parameter     | Type   | Description |
+|--------------|--------|-------------|
+| `packageName`| string | Package name, e.g. `@warp-drive/core`, `@warp-drive/json-api`, `@ember-data/store` |
+
+**When to use:** When you need the full picture for a single package, not just a search snippet.
+
+---
+
+### get_warp_drive_overview
+
+Returns the high-level overview of all WarpDrive packages (what each one is for).
+
+No parameters.
+
+**When to use:** “What is WarpDrive?”, “Which package do I use for X?”, or when starting a new project and you’re not sure of the package layout.
+
+---
+
+### get_warp_drive_guide
+
+Search guides and cookbook-style docs (tutorials, “how to” content).
+
+| Parameter | Type   | Description |
+|----------|--------|-------------|
+| `topic`  | string | Topic to look up (e.g. `auth handler`, `request builder`, `caching`, `React setup`, `migration from adapters`) |
+
+**When to use:** “How do I set up…”, “How do I write a…”, or step-by-step / migration questions.
+
+---
+
+### check_warp_drive_deprecations
+
+Check whether an API or package is deprecated and what to use instead.
+
+| Parameter | Type   | Description |
+|----------|--------|-------------|
+| `apiName`| string | API, package, or class name (e.g. `StableRecordIdentifier`, `@ember-data/request`, `findAll builder`) |
+
+**When to use:** User sees deprecation warnings, or you’re touching legacy `@ember-data/*` code and want the modern replacement.
+
+---
+
+## Cursor: hint the assistant to use the tools
+
+In a project that uses WarpDrive, you can add a Cursor rule so the assistant tends to call these tools when relevant. Create `.cursor/rules` (or use your existing rules file) and add something like:
 
 ```
-When working with WarpDrive (@warp-drive/* or @ember-data/* packages):
-- Always call search_warp_drive_docs before writing any WarpDrive code
-- Use get_warp_drive_guide for "how to" questions
-- Use check_warp_drive_deprecations before using any @ember-data/* APIs
-- Never guess at WarpDrive APIs — look them up first
+When working with WarpDrive (@warp-drive/* or @ember-data/*):
+- Call search_warp_drive_docs before writing WarpDrive code.
+- Use get_warp_drive_guide for “how to” and setup questions.
+- Use check_warp_drive_deprecations for legacy @ember-data/* APIs.
+- Don’t guess APIs; look them up first.
 ```
 
 ---
 
-## Development setup
-
-Want to run it locally and make changes?
+## Development
 
 ```bash
-# Clone the repo
-git clone https://github.com/YOUR_USERNAME/warp-drive-mcp
+git clone https://github.com/MehulKChaudhari/warp-drive-mcp
 cd warp-drive-mcp
-
-# Install dependencies
-npm install
-
-# Build
-npm run build
-
-# Run in dev mode (auto-reloads on changes)
-npm run dev
+npm install   # or pnpm install
+npm run build # if you used pnpm: pnpm run build
 ```
 
-To use your local build instead of the npm version, update your MCP config:
+- **Run built server:** `node dist/index.js` or `pnpm start`
+- **Dev mode (watch):** `npm run dev` or `pnpm dev`
 
-```json
-{
-  "mcpServers": {
-    "warp-drive": {
-      "command": "node",
-      "args": ["/absolute/path/to/warp-drive-mcp/dist/index.js"]
-    }
-  }
-}
-```
+To point your MCP config at this repo, set `command` to your `node` binary and `args` to the absolute path of `warp-drive-mcp/dist/index.js`.
 
 ---
 
-## How it works (for the curious)
+## How it works
 
-This is a standard **stdio MCP server**. Here's what happens when you use it:
-
-1. Cursor (or Claude) starts this Node.js process as a child process
-2. They communicate over stdin/stdout using JSON-RPC messages (the MCP protocol)
-3. The `@modelcontextprotocol/sdk` handles all the protocol details
-4. When the AI decides it needs WarpDrive docs, it calls one of the tools
-5. The tool fetches `https://canary.warp-drive.io/llms-full.txt` (cached for 30 min)
-6. The docs are searched/filtered and the relevant sections are returned
-7. The AI uses that real content to give you accurate answers
-
-The entire server is in one file: `src/index.ts`. It's about 250 lines with lots of comments explaining each part.
+The server is a stdio MCP process. The client starts it and talks over stdin/stdout with JSON-RPC. When the assistant needs docs, it calls one of the tools; the server fetches `https://canary.warp-drive.io/llms-full.txt` (or uses the in-memory cache if still fresh), then searches or filters that content and returns the relevant bits. All of that lives in `src/index.ts`.
 
 ---
 
-## Project structure
+## Links
 
-```
-warp-drive-mcp/
-├── src/
-│   └── index.ts       ← The entire server (all tools live here)
-├── dist/              ← Compiled JS (generated by `npm run build`)
-├── package.json
-├── tsconfig.json
-├── .gitignore
-├── LICENSE
-└── README.md
-```
-
----
-
-## Adding a new tool
-
-To add a new tool, open `src/index.ts` and add:
-
-```typescript
-server.tool(
-  "your_tool_name",        // name the AI uses to call it
-  "Description of when the AI should use this tool",  // very important!
-  {
-    param: z.string().describe("what this param is for"),
-  },
-  async ({ param }) => {
-    // your logic here
-    return { content: [{ type: "text", text: "result" }] };
-  }
-);
-```
-
-Then run `npm run build` and restart your AI client.
+- [WarpDrive](https://github.com/warp-drive-data/warp-drive) — the library this server documents
+- [Model Context Protocol](https://modelcontextprotocol.io) — protocol overview and spec
 
 ---
 
 ## Contributing
 
-PRs welcome! If you find a bug or want to improve the search quality, open an issue or PR on GitHub.
+Bug reports and PRs are welcome. Open issues and PRs in the project repository (see `package.json` for the URL).
 
 ---
 

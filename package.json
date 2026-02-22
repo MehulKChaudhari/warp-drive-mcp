@@ -2,7 +2,14 @@
   "name": "warp-drive-mcp",
   "version": "1.0.0",
   "description": "MCP server for WarpDrive — gives AI assistants accurate WarpDrive docs so they stop hallucinating APIs",
-  "keywords": ["mcp", "warp-drive", "ember-data", "model-context-protocol", "cursor", "claude"],
+  "keywords": [
+    "mcp",
+    "warp-drive",
+    "ember-data",
+    "model-context-protocol",
+    "cursor",
+    "claude"
+  ],
   "homepage": "https://github.com/YOUR_USERNAME/warp-drive-mcp#readme",
   "repository": {
     "type": "git",
@@ -15,7 +22,11 @@
   "bin": {
     "warp-drive-mcp": "./dist/index.js"
   },
-  "files": ["dist", "README.md", "LICENSE"],
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
   "scripts": {
     "build": "tsc",
     "dev": "tsx watch src/index.ts",
@@ -33,5 +44,8 @@
   },
   "engines": {
     "node": ">=18.0.0"
+  },
+  "bugs": {
+    "url": "https://github.com/YOUR_USERNAME/warp-drive-mcp/issues"
   }
 }
