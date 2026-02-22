@@ -13,14 +13,14 @@
   "homepage": "https://github.com/MehulKChaudhari/warp-drive-mcp#readme",
   "repository": {
     "type": "git",
-    "url": "https://github.com/MehulKChaudhari/warp-drive-mcp.git"
+    "url": "git+https://github.com/MehulKChaudhari/warp-drive-mcp.git"
   },
   "license": "MIT",
   "author": "Mehul Chaudhari",
   "type": "commonjs",
   "main": "dist/index.js",
   "bin": {
-    "warp-drive-mcp": "./dist/index.js"
+    "warp-drive-mcp": "dist/index.js"
   },
   "files": [
     "dist",
