@@ -49,7 +49,7 @@ Restart the client after changing config. A green dot next to the server name me
 
 ### Troubleshooting
 
-- **`spawn node ENOENT`** — The client can’t find `node` in its PATH (common when the app was launched from the Dock/Spotlight). Use the full path to `node` in `command`, e.g. `/Users/you/.volta/bin/node` or `$(which node)` from a terminal, and put that path in your config.
+- **`spawn node ENOENT`** or **`spawn npx ENOENT`** — The client can’t find `node`/`npx` in its PATH (common when the app was launched from the Dock/Spotlight). Use the full path in `command`, e.g. `/Users/you/.volta/bin/node` or `/Users/you/.volta/bin/npx`. Run `which node` or `which npx` in a terminal to get your path, then put it in the config.
 - **Red dot / server not starting** — Check the client’s MCP or developer logs for the exact error. Confirm the config key is `mcpServers` (Cursor, Claude Desktop) and the path to `dist/index.js` is absolute when using a local build.
 - **Wrong or old docs** — Docs are cached for 30 minutes. Restart the server (or the client) to force a fresh fetch.
 
